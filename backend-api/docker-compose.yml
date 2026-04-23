@@ -1,0 +1,90 @@
+version: "3"
+services:
+
+  # SQL and document data store
+  db:
+ #   image: registry.sberbank-service.ru/soft/postgres:14.4
+    image: postgres:15.0
+    #    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    volumes:
+      - db_sprint:/var/lib/postgresql/data
+      - ./postgres-initdb.sh:/docker-entrypoint-initdb.d/initdb.sh
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=developer
+
+    ports:
+      - "127.0.0.1:5432:5432" # you can override it via docker-compose.override.yml
+
+  # Distributed in-memory cache
+  redis:
+  #  image: registry.sberbank-service.ru/soft/redis:7.0.11
+    image: redis:4.0.6-alpine
+    volumes:
+      - ./redis:/data
+    user: redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: my-rabbit
+    ports:
+      - "5672:5672"   # AMQP protocol port
+      - "15672:15672" # Management UI port
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: always
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      # Database connection string
+      PGRST_DB_URI:  postgres://authenticator:authpassword@db:5432/fsm
+      PGRST_DB_SCHEMA: public
+      
+      # JWT Authentication Settings
+      PGRST_JWT_SECRET: "really-long-secret-key-at-least-32-chars"
+      PGRST_DB_ANON_ROLE: "web_anon"
+      
+      # Optional: Enable Swagger documentation
+      PGRST_OPENAPI_MODE: "follow-privileges"
+
+  # sphinx:
+  #   image: registry.____/soft/sphinx:3.2.1
+  #   depends_on:
+  #     - db
+  #   restart: on-failure
+  #   environment:
+  #     - DB_HOST=db
+  #     - DB_PORT=5432
+  #     - DB_USER=postgres
+  #     - DB_PASSWORD=developer
+  #     - DB_NAME=fsm
+  #   volumes:
+  #     - ./sphinx.conf:/opt/sphinx/conf/sphinx.conf
+  #     # команда indexer запускает индексацию. Указывается путь до конфига с индексами и индексы, требующие создания/обновления
+  #     # команда crontab /etc/cron.d/sphinxcron заменяет текущую (стандартную) таблицу кронджобов на ту, что описана в файле
+  #     # команда crond в фоне запускает сервис крона (без логирования в консоль)
+  #     # команда searchd запускает поисковый движок. Путь к конфигу, такой же как в индексере, --nodetach запускает процесс не в фоне и выводит логи в консоль
+  #   ports:
+  #     - 9312:9312
+  #   command: /bin/sh -c "indexer --config /opt/sphinx/conf/sphinx.conf --all && crond && searchd --nodetach --config /opt/sphinx/conf/sphinx.conf"
+
+volumes:
+  db_sprint:
+  redis:
+  yarn:
+  prometheus_data:
+  grafana_data:
+  nginx_logs:
+  rabbitmq_data:

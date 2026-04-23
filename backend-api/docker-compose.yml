@@ -3,7 +3,7 @@ services:
 
   # SQL and document data store
   db:
- #   image: registry.sberbank-service.ru/soft/postgres:14.4
+ #   image: ___/soft/postgres:14.4
     image: postgres:15.0
     #    read_only: true
     tmpfs:
@@ -21,7 +21,7 @@ services:
 
   # Distributed in-memory cache
   redis:
-  #  image: registry.sberbank-service.ru/soft/redis:7.0.11
+  #  image: ____/soft/redis:7.0.11
     image: redis:4.0.6-alpine
     volumes:
       - ./redis:/data
